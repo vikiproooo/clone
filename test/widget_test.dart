@@ -1,10 +1,11 @@
 import 'package:clone/app.dart';
+import 'package:clone/services/project_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('home screen shows the empty state', (WidgetTester tester) async {
-    await tester.pumpWidget(const CloneApp());
+    await tester.pumpWidget(CloneApp(store: MemoryProjectStore()));
     await tester.pumpAndSettle();
 
     expect(find.text('Clone'), findsOneWidget);
@@ -12,10 +13,10 @@ void main() {
     expect(find.text('New Project'), findsOneWidget);
   });
 
-  testWidgets('creates a project from the home screen', (
+  testWidgets('creates a project and opens the editor', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const CloneApp());
+    await tester.pumpWidget(CloneApp(store: MemoryProjectStore()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('New Project'));
@@ -26,6 +27,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bouncing Ball'), findsOneWidget);
-    expect(find.text('My Projects'), findsOneWidget);
+    expect(find.text('Brush'), findsOneWidget);
+    expect(find.text('Hold'), findsOneWidget);
   });
 }

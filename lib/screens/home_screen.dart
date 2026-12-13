@@ -1,21 +1,57 @@
 import 'package:flutter/material.dart';
 
-import '../models/project_summary.dart';
+import '../models/animation.dart';
+import '../services/project_store.dart';
 import '../theme/app_theme.dart';
+import 'editor_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.store});
+
+  final ProjectStore store;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<ProjectSummary> _projects = <ProjectSummary>[];
-  int _nextId = 1;
+  final List<AnimationProject> _projects = <AnimationProject>[];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final List<AnimationProject> projects = await widget.store.loadAll();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _projects
+        ..clear()
+        ..addAll(projects);
+      _loading = false;
+    });
+  }
+
+  Future<void> _openProject(AnimationProject project) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => EditorScreen(
+          project: project,
+          store: widget.store,
+        ),
+      ),
+    );
+    await _load();
+  }
 
   Future<void> _openNewProjectSheet() async {
-    final _NewProjectResult? result = await showModalBottomSheet<_NewProjectResult>(
+    final _NewProjectResult? result =
+        await showModalBottomSheet<_NewProjectResult>(
       context: context,
       isScrollControlled: true,
       builder: (BuildContext context) => const _NewProjectSheet(),
@@ -23,26 +59,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result == null || !mounted) {
       return;
     }
-    setState(() {
-      _projects.insert(
-        0,
-        ProjectSummary(
-          id: 'p${_nextId++}',
-          name: result.name,
-          frameCount: 1,
-          fps: result.fps,
-          width: result.canvasSize.width.round(),
-          height: result.canvasSize.height.round(),
-          updatedAt: DateTime.now(),
-        ),
-      );
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('“${result.name}” created')),
+    final AnimationProject project = AnimationProject.empty(
+      name: result.name,
+      width: result.canvasSize.width.round(),
+      height: result.canvasSize.height.round(),
+      fps: result.fps.toDouble(),
     );
+    await widget.store.save(project);
+    if (!mounted) {
+      return;
+    }
+    await _load();
+    if (!mounted) {
+      return;
+    }
+    await _openProject(project);
   }
 
-  void _renameProject(ProjectSummary project) {
+  void _renameProject(AnimationProject project) {
     final TextEditingController controller =
         TextEditingController(text: project.name);
     showDialog<void>(
@@ -61,20 +95,18 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               final String name = controller.text.trim();
               if (name.isEmpty) {
                 return;
               }
-              setState(() {
-                final int index =
-                    _projects.indexWhere((ProjectSummary p) => p.id == project.id);
-                if (index != -1) {
-                  _projects[index] =
-                      _projects[index].copyWith(name: name, updatedAt: DateTime.now());
-                }
-              });
-              Navigator.pop(context);
+              project.name = name;
+              project.updatedAt = DateTime.now();
+              await widget.store.save(project);
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
+              await _load();
             },
             child: const Text('Save'),
           ),
@@ -83,17 +115,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _duplicateProject(ProjectSummary project) {
-    setState(() {
-      _projects.insert(
-        0,
-        project.copyWith(name: '${project.name} copy', updatedAt: DateTime.now()),
-      );
-    });
+  Future<void> _duplicateProject(AnimationProject project) async {
+    await widget.store.save(project.duplicate());
+    await _load();
   }
 
-  void _deleteProject(ProjectSummary project) {
-    setState(() => _projects.removeWhere((ProjectSummary p) => p.id == project.id));
+  Future<void> _deleteProject(AnimationProject project) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Delete project?'),
+        content: Text('“${project.name}” will be permanently deleted.'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    await widget.store.delete(project.id);
+    await _load();
+    if (!mounted) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('“${project.name}” deleted')),
     );
@@ -113,7 +167,12 @@ class _HomeScreenState extends State<HomeScreen> {
         child: CustomScrollView(
           slivers: <Widget>[
             SliverToBoxAdapter(child: _buildHeader(context)),
-            if (_projects.isEmpty)
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_projects.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: _buildEmptyState(context),
@@ -130,17 +189,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   itemCount: _projects.length,
                   itemBuilder: (BuildContext context, int index) {
-                    final ProjectSummary project = _projects[index];
+                    final AnimationProject project = _projects[index];
                     return _ProjectCard(
                       project: project,
                       gradientIndex: index,
-                      onOpen: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Editor is coming in the next milestone'),
-                          ),
-                        );
-                      },
+                      onOpen: () => _openProject(project),
                       onRename: () => _renameProject(project),
                       onDuplicate: () => _duplicateProject(project),
                       onDelete: () => _deleteProject(project),
@@ -289,7 +342,10 @@ class _HomeScreenState extends State<HomeScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 14,
+                ),
               ),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Create Project'),
@@ -415,7 +471,7 @@ class _ProjectCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  final ProjectSummary project;
+  final AnimationProject project;
   final int gradientIndex;
   final VoidCallback onOpen;
   final VoidCallback onRename;
@@ -474,7 +530,7 @@ class _ProjectCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        '${project.frameCount} frames',
+                        '${project.frames.length} frames',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10.5,
@@ -539,7 +595,7 @@ class _ProjectCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${project.fps} fps · ${project.canvasLabel}',
+                    '${project.fps.round()} fps · ${project.width} × ${project.height}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -702,27 +758,26 @@ class _NewProjectSheetState extends State<_NewProjectSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: List<Widget>.generate(_fpsOptions.length, (int index) {
               final int value = _fpsOptions[index];
               final bool selected = _fps == value;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  selected: selected,
-                  onSelected: (_) => setState(() => _fps = value),
-                  showCheckmark: false,
-                  selectedColor: AppColors.accent.withValues(alpha: 0.22),
-                  backgroundColor: AppColors.surfaceHigh,
-                  side: BorderSide(
-                    color: selected ? AppColors.accent : AppColors.border,
-                  ),
-                  label: Text(
-                    '$value fps',
-                    style: TextStyle(
-                      color: selected ? AppColors.accentSoft : AppColors.text,
-                      fontSize: 12,
-                    ),
+              return ChoiceChip(
+                selected: selected,
+                onSelected: (_) => setState(() => _fps = value),
+                showCheckmark: false,
+                selectedColor: AppColors.accent.withValues(alpha: 0.22),
+                backgroundColor: AppColors.surfaceHigh,
+                side: BorderSide(
+                  color: selected ? AppColors.accent : AppColors.border,
+                ),
+                label: Text(
+                  '$value fps',
+                  style: TextStyle(
+                    color: selected ? AppColors.accentSoft : AppColors.text,
+                    fontSize: 12,
                   ),
                 ),
               );
