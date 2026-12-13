@@ -9,10 +9,16 @@ import android.graphics.RectF
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
-import android.util.FloatMath
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import com.clone.app.model.*
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * OpenGL ES 2.0 renderer for the drawing canvas.
@@ -148,7 +154,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
-        requestRender()
+
     }
 
     fun duplicateFrame() {
@@ -161,19 +167,19 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
-        requestRender()
+
     }
 
     fun deleteFrame() {
         if (project.frames.size <= 1) return
         project.frames.removeAt(frameIndex)
         frameIndex = frameIndex.coerceIn(0, project.frames.size - 1)
-        requestRender()
+
     }
 
     fun setFrameHold(hold: Int) {
         currentFrame()?.hold = hold.coerceIn(1, 120)
-        requestRender()
+
     }
 
     fun addLayer() {
@@ -182,7 +188,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         for (frame in project.frames) {
             frame.content[layer.id] = mutableListOf()
         }
-        requestRender()
+
     }
 
     fun deleteLayer() {
@@ -191,12 +197,12 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         for (frame in project.frames) {
             frame.content.remove(id)
         }
-        requestRender()
+
     }
 
     fun clearLayer() {
         currentFrame()?.content?.values?.forEach { it.clear() }
-        requestRender()
+
     }
 
     fun undo() {
@@ -205,17 +211,17 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         frame?.content?.values?.forEach { list ->
             if (list.isNotEmpty()) list.removeAt(list.size - 1)
         }
-        requestRender()
+
     }
 
     fun redo() {
-        requestRender()
+
     }
 
     fun togglePlayback() {
         playing = !playing
         lastFrameTime = System.currentTimeMillis()
-        requestRender()
+
     }
 
     fun fillAt(x: Float, y: Float) {
@@ -249,7 +255,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 mutableListOf()
             }?.add(element)
             result.recycle()
-            requestRender()
+    
         }
     }
 
@@ -262,7 +268,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         bitmap.recycle()
         brushColor = colors[0]
         tool = 0 // switch to brush
-        requestRender()
+
     }
 
     fun addText(x: Float, y: Float, text: String, fontSize: Float) {
@@ -276,7 +282,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         currentFrame()?.content?.getOrPut(project.layers.firstOrNull()?.id ?: "") {
             mutableListOf()
         }?.add(element)
-        requestRender()
+
     }
 
     fun beginStroke(x: Float, y: Float, pressure: Float) {
@@ -290,7 +296,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 opacity = brushOpacity,
                 eraser = tool == 1,
             )
-            requestRender()
+    
         } else if (tool == 3) {
             currentShape = ShapeDraw(
                 kind = ShapeKind.LINE,
@@ -302,18 +308,18 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 width = brushWidth,
                 opacity = brushOpacity,
             )
-            requestRender()
+    
         }
     }
 
     fun addPoint(x: Float, y: Float, pressure: Float) {
         if (tool == 0 || tool == 1) {
             currentStroke?.points?.addAll(listOf(x, y, pressure))
-            requestRender()
+    
         } else if (tool == 3) {
             currentShape?.endX = x
             currentShape?.endY = y
-            requestRender()
+    
         }
     }
 
@@ -324,7 +330,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     mutableListOf()
                 }?.add(it.toElement())
                 currentStroke = null
-                requestRender()
+        
             }
         } else if (tool == 3) {
             currentShape?.let {
@@ -341,7 +347,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     opacity = it.opacity,
                 ))
                 currentShape = null
-                requestRender()
+        
             }
         } else if (tool == 4) {
             // text handled via dialog
@@ -381,7 +387,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val canvasHeight = project.height.toFloat()
 
         // Fit canvas in view (letterbox)
-        val scale = FloatMath.min(
+        val scale = min(
             viewWidth / canvasWidth,
             viewHeight / canvasHeight,
         )
@@ -430,7 +436,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 lastFrameTime = now
                 frameIndex = (frameIndex + 1) % project.frames.size
                 playTick++
-                requestRender()
+        
             }
         }
     }
@@ -452,16 +458,16 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
             for (element in elements) {
                 when (element) {
                     is StrokeElement -> {
-                        val color = if (tint != 0xFFFFFFFF) blendColors(tint, element.color) else element.color
+                        val color = if (tint != -1) blendColors(tint, element.color) else element.color
                         drawStroke(element.points, color, element.width, element.opacity * layerPaintAlpha, canvasWidth, canvasHeight, element.eraser)
                     }
                     is ShapeElement -> {
-                        val color = if (tint != 0xFFFFFFFF) blendColors(tint, element.color) else element.color
+                        val color = if (tint != -1) blendColors(tint, element.color) else element.color
                         drawShapeToCanvas(element, color, element.opacity * layerPaintAlpha, canvasWidth, canvasHeight)
                     }
                     is TextElement -> {
-                        val color = if (tint != 0xFFFFFFFF) blendColors(tint, element.color) else element.color
-                        drawText(element, color, element.opacity * layerPaintAlpha, canvasWidth, canvasHeight)
+                        val color = if (tint != -1) blendColors(tint, element.color) else element.color
+                        drawText(element, color, 1f * layerPaintAlpha, canvasWidth, canvasHeight)
                     }
                     is ImageElement -> {
                         drawImage(element, element.opacity * layerPaintAlpha, canvasWidth, canvasHeight)
@@ -491,7 +497,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 val ny = points[i + 4]
                 var dx = nx - x
                 var dy = ny - y
-                val len = FloatMath.sqrt(dx * dx + dy * dy)
+                val len = sqrt(dx * dx + dy * dy)
                 if (len < 0.0001f) { dx = 0f; dy = 1f } else { dx /= len; dy /= len }
                 val px = -dy * half
                 val py = dx * half
@@ -523,14 +529,14 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         when (shape.kind) {
             ShapeKind.LINE -> drawLine(shape.startX, shape.startY, shape.endX, shape.endY, shape.color, shape.width, shape.opacity)
             ShapeKind.RECTANGLE -> {
-                val left = FloatMath.min(shape.startX, shape.endX)
-                val top = FloatMath.min(shape.startY, shape.endY)
-                drawRect(left, top, FloatMath.abs(shape.endX - shape.startX), FloatMath.abs(shape.endY - shape.startY), shape.color, shape.opacity, filled = false)
+                val left = min(shape.startX, shape.endX)
+                val top = min(shape.startY, shape.endY)
+                drawRect(left, top, abs(shape.endX - shape.startX), abs(shape.endY - shape.startY), shape.color, shape.opacity, filled = false)
             }
             ShapeKind.ELLIPSE -> {
-                val left = FloatMath.min(shape.startX, shape.endX)
-                val top = FloatMath.min(shape.startY, shape.endY)
-                drawOval(RectF(left, top, left + FloatMath.abs(shape.endX - shape.startX), top + FloatMath.abs(shape.endY - shape.startY)), shape.color, shape.opacity, filled = false)
+                val left = min(shape.startX, shape.endX)
+                val top = min(shape.startY, shape.endY)
+                drawOval(RectF(left, top, left + abs(shape.endX - shape.startX), top + abs(shape.endY - shape.startY)), shape.color, shape.opacity, filled = false)
             }
         }
     }
@@ -566,7 +572,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     private fun drawGrid(canvasWidth: Float, canvasHeight: Float) {
-        val spacing = FloatMath.min(canvasWidth, canvasHeight) / 8f
+        val spacing = min(canvasWidth, canvasHeight) / 8f
         val color = Color.argb(30, 0, 0, 0)
         var x = spacing
         while (x < canvasWidth) {
@@ -607,7 +613,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun drawLine(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float, opacity: Float) {
         var dx = x2 - x1
         var dy = y2 - y1
-        val len = FloatMath.sqrt(dx * dx + dy * dy)
+        val len = sqrt(dx * dx + dy * dy)
         if (len < 0.0001f) { dx = 0f; dy = 1f } else { dx /= len; dy /= len }
         val px = -dy * width / 2f
         val py = dx * width / 2f
@@ -628,10 +634,10 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         for (i in 0 until segments) {
             val a1 = 2f * Math.PI.toFloat() * i / segments
             val a2 = 2f * Math.PI.toFloat() * (i + 1) / segments
-            val x1 = cx + rx * FloatMath.cos(a1)
-            val y1 = cy + ry * FloatMath.sin(a1)
-            val x2 = cx + rx * FloatMath.cos(a2)
-            val y2 = cy + ry * FloatMath.sin(a2)
+            val x1 = cx + rx * cos(a1)
+            val y1 = cy + ry * sin(a1)
+            val x2 = cx + rx * cos(a2)
+            val y2 = cy + ry * sin(a2)
             if (filled) {
                 vertices.addAll(listOf(cx, cy, x1, y1, x2, y2))
             } else {
