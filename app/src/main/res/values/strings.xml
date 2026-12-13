@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Clone</string>
+    <string name="app_tagline">Frame-by-frame animation</string>
+    <string name="empty_title">Start your first animation</string>
+    <string name="empty_subtitle">Draw frame by frame, add layers and bring your ideas to life.</string>
+    <string name="new_project">New Project</string>
+    <string name="editor_title">Untitled</string>
+</resources>

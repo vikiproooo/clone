@@ -11,43 +11,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Analyze & test
+  build:
+    name: Build APK (Kotlin + C++ + OpenGL ES)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
 
-  apk:
-    name: Build APK
-    runs-on: ubuntu-latest
-    needs: verify
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: subosito/flutter-action@v2
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Generate Android platform files
+          gradle-version: "8.9"
+
+      - name: Install Android SDK packages
         run: |
-          set -e
-          flutter create --platforms=android --org com.clone --project-name clone "$RUNNER_TEMP/android_scaffold"
-          cp -r "$RUNNER_TEMP/android_scaffold/android" .
-          sed -i 's/android:label="clone"/android:label="Clone"/' android/app/src/main/AndroidManifest.xml
-      - run: flutter build apk --release
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;26.1.10909125" \
+            "cmake;3.22.1"
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: clone-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

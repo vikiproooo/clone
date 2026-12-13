@@ -1,8 +1,0 @@
-include: package:flutter_lints/flutter.yaml
-
-analyzer:
-  errors:
-    # Flutter 3.50 deprecates the bundled Material library in favour of the
-    # standalone `material_ui` package. Migrating is planned; keep the bundled
-    # one until then so the whole app stays on one design system.
-    deprecated_member_use: ignore

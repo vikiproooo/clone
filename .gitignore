@@ -1,15 +1,17 @@
-.dart_tool/
-.packages
+# Gradle / Android
+.gradle/
 build/
-.flutter-plugins
-.flutter-plugins-dependencies
+app/build/
+local.properties
+.cxx/
+captures/
 *.iml
 .idea/
 .vscode/
-android/local.properties
-android/.gradle/
-android/app/debug/
-android/app/profile/
-android/app/release/
+*.apk
+*.aab
 *.log
-.DS_Store
+
+# Keystores and secrets
+*.jks
+*.keystore
