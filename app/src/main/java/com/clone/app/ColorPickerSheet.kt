@@ -106,8 +106,7 @@ class SVView @JvmOverloads constructor(
     private var hue = 0f
     private var saturation = 1f
     private var value = 1f
-    private var onColorChanged: ((Float, Float) -> Unit)? = null
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    var onColorChanged: ((Float, Float) -> Unit)? = null
 
     init {
         setScaleType(android.widget.ImageView.ScaleType.FIT_XY)

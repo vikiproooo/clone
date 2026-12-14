@@ -11,13 +11,9 @@ import android.widget.CompoundButton
 import android.widget.ImageButton
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.clone.app.model.AnimationProject
-import com.clone.app.model.BlendMode
-import com.clone.app.model.LayerInfo
 import com.clone.app.state.EditorController
 
 class LayersSheet private constructor(
@@ -33,7 +29,7 @@ class LayersSheet private constructor(
 
         val recycler = findViewById<RecyclerView>(R.id.layersList)
         recycler.layoutManager = LinearLayoutManager(context)
-        adapter = LayersAdapter(controller)
+        adapter = LayersAdapter(context, controller)
         recycler.adapter = adapter
 
         findViewById<ImageButton>(R.id.addLayer).setOnClickListener {
@@ -56,8 +52,10 @@ class LayersSheet private constructor(
     }
 }
 
-class LayersAdapter(private val controller: EditorController) :
-    RecyclerView.Adapter<LayersAdapter.ViewHolder>() {
+class LayersAdapter(
+    private val context: Context,
+    private val controller: EditorController,
+) : RecyclerView.Adapter<LayersAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -69,7 +67,7 @@ class LayersAdapter(private val controller: EditorController) :
         holder.bind(position)
     }
 
-    override fun getItemCount(): Int = controller.project.layers.size
+    override fun getItemCount(): Int = controller.getProject().layers.size
 
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val nameView: TextView = itemView.findViewById(R.id.layerName)
@@ -84,10 +82,11 @@ class LayersAdapter(private val controller: EditorController) :
 
         fun bind(position: Int) {
             this.position = position
-            val layer = controller.project.layers[position]
+            val project = controller.getProject()
+            val layer = project.layers[position]
             nameView.text = layer.name
-            val frame = controller.currentFrame
-            val count = frame.elementsFor(layer.id).size
+            val frame = controller.getCurrentFrame()
+            val count = frame?.elementsFor(layer.id)?.size ?: 0
             countView.text = "$count ${if (count == 1) "drawing" else "drawings"}"
 
             visSwitch.setOnCheckedChangeListener(null)
@@ -113,11 +112,17 @@ class LayersAdapter(private val controller: EditorController) :
             })
 
             upBtn.isEnabled = position > 0
-            downBtn.isEnabled = position < controller.project.layers.size - 1
-            upBtn.setOnClickListener { controller.moveLayer(position, position - 1); notifyDataSetChanged() }
-            downBtn.setOnClickListener { controller.moveLayer(position, position + 1); notifyDataSetChanged() }
+            downBtn.isEnabled = position < project.layers.size - 1
+            upBtn.setOnClickListener {
+                controller.moveLayer(position, position - 1)
+                notifyDataSetChanged()
+            }
+            downBtn.setOnClickListener {
+                controller.moveLayer(position, position + 1)
+                notifyDataSetChanged()
+            }
             deleteBtn.setOnClickListener {
-                if (controller.project.layers.size > 1) {
+                if (project.layers.size > 1) {
                     controller.deleteLayer()
                     notifyDataSetChanged()
                 }
@@ -125,7 +130,7 @@ class LayersAdapter(private val controller: EditorController) :
 
             itemView.setOnClickListener { controller.selectLayer(position) }
             itemView.setBackgroundColor(
-                if (position == controller.layerIndex)
+                if (position == controller.getLayerIndex())
                     context.getColor(R.color.layerSelected)
                 else
                     context.getColor(android.R.color.transparent),

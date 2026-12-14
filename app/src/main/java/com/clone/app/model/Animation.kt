@@ -4,19 +4,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Blend modes for layer compositing. */
-enum class BlendMode(val name: String) {
-    SRC_OVER("srcOver"),
-    MULTIPLY("multiply"),
-    SCREEN("screen"),
-    OVERLAY("overlay"),
-    DARKEN("darken"),
-    LIGHTEN("lighten"),
-    ADD("add"),
-    DIFFERENCE("difference");
+enum class BlendMode(val blendName: String) {
+    SRC_OVER("Normal"),
+    MULTIPLY("Multiply"),
+    SCREEN("Screen"),
+    OVERLAY("Overlay"),
+    DARKEN("Darken"),
+    LIGHTEN("Lighten"),
+    ADD("Add/Glow"),
+    DIFFERENCE("Difference");
 
     companion object {
         fun fromName(name: String): BlendMode =
-            values().firstOrNull { it.name == name } ?: SRC_OVER
+            values().firstOrNull { it.blendName == name } ?: SRC_OVER
     }
 }
 

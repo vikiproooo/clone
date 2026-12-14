@@ -281,8 +281,7 @@ class EditorController(private val project: AnimationProject) {
         val newFrame = Frame()
         for (layer in project.layers) {
             newFrame.content[layer.id] =
-                if (duplicate) source?.elementsFor(layer.id)?.map { it.copy() }?.toMutableList()
-                else mutableListOf()
+                if (duplicate) source?.elementsFor(layer.id)?.map { it.copy() }?.toMutableList() else mutableListOf<Element>()
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
@@ -432,7 +431,7 @@ class EditorController(private val project: AnimationProject) {
 
     fun stopPlayback() {
         playing = false
-        playHandler.removeCallbacks(playRunnable)
+        playHandler.removeCallbacks(playRunnable!!)
         playRunnable = null
         notify()
     }
@@ -477,8 +476,6 @@ class EditorController(private val project: AnimationProject) {
             val restored = AnimationProject.fromJson(org.json.JSONObject(json))
             // Copy mutable state back
             project.name = restored.name
-            project.width = restored.width
-            project.height = restored.height
             project.fps = restored.fps
             project.background = restored.background
             project.layers.clear()
