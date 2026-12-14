@@ -2,15 +2,14 @@ package com.clone.app.model
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
 /**
  * One drawable item inside a layer.
  */
 sealed class Element {
     abstract val id: String
-    abstract fun toJson(): JSONObject
     abstract fun copy(): Element
+    abstract fun toJson(): JSONObject
 
     companion object {
         fun fromJson(json: JSONObject): Element = when (json.getString("type")) {
@@ -23,7 +22,7 @@ sealed class Element {
     }
 }
 
-/** Freehand brush or eraser stroke. Points are stored as flat x,y pairs. */
+/** Freehand brush or eraser stroke. Points are stored as flat x,y,pressure triples. */
 class StrokeElement(
     override val id: String = newId(),
     val points: MutableList<Float> = mutableListOf(),
@@ -40,7 +39,7 @@ class StrokeElement(
         pressures.add(pressure)
     }
 
-    override fun copy(): StrokeElement = StrokeElement(
+    override fun copy(): Element = StrokeElement(
         id = id,
         points = points.toMutableList(),
         pressures = pressures.toMutableList(),
@@ -50,8 +49,6 @@ class StrokeElement(
         eraser = eraser,
         smooth = smooth,
     )
-
-    override fun copy(): Element = copy()
 
     override fun toJson(): JSONObject = JSONObject().apply {
         put("type", "stroke")
@@ -100,6 +97,19 @@ class ShapeElement(
     val opacity: Float = 1f,
     val filled: Boolean = false,
 ) : Element() {
+    override fun copy(): Element = ShapeElement(
+        id = newId(),
+        kind = kind,
+        startX = startX,
+        startY = startY,
+        endX = endX,
+        endY = endY,
+        color = color,
+        width = width,
+        opacity = opacity,
+        filled = filled,
+    )
+
     override fun toJson(): JSONObject = JSONObject().apply {
         put("type", "shape")
         put("id", id)
@@ -113,21 +123,6 @@ class ShapeElement(
         put("opacity", opacity.toDouble())
         put("filled", filled)
     }
-
-    override fun copy(): ShapeElement = ShapeElement(
-        id = newId(),
-        kind = kind,
-        startX = startX,
-        startY = startY,
-        endX = endX,
-        endY = endY,
-        color = color,
-        width = width,
-        opacity = opacity,
-        filled = filled,
-    )
-
-    override fun copy(): Element = copy()
 
     companion object {
         fun fromJson(json: JSONObject): ShapeElement = ShapeElement(
@@ -155,6 +150,17 @@ class TextElement(
     val bold: Boolean = false,
     val italic: Boolean = false,
 ) : Element() {
+    override fun copy(): Element = TextElement(
+        id = newId(),
+        text = text,
+        x = x,
+        y = y,
+        color = color,
+        fontSize = fontSize,
+        bold = bold,
+        italic = italic,
+    )
+
     override fun toJson(): JSONObject = JSONObject().apply {
         put("type", "text")
         put("id", id)
@@ -166,19 +172,6 @@ class TextElement(
         put("bold", bold)
         put("italic", italic)
     }
-
-    override fun copy(): TextElement = TextElement(
-        id = newId(),
-        text = text,
-        x = x,
-        y = y,
-        color = color,
-        fontSize = fontSize,
-        bold = bold,
-        italic = italic,
-    )
-
-    override fun copy(): Element = copy()
 
     companion object {
         fun fromJson(json: JSONObject): TextElement = TextElement(
@@ -204,6 +197,16 @@ class ImageElement(
     val height: Float,
     val opacity: Float = 1f,
 ) : Element() {
+    override fun copy(): Element = ImageElement(
+        id = newId(),
+        pngBase64 = pngBase64,
+        left = left,
+        top = top,
+        width = width,
+        height = height,
+        opacity = opacity,
+    )
+
     override fun toJson(): JSONObject = JSONObject().apply {
         put("type", "image")
         put("id", id)
@@ -214,18 +217,6 @@ class ImageElement(
         put("height", height.toDouble())
         put("opacity", opacity.toDouble())
     }
-
-    override fun copy(): ImageElement = ImageElement(
-        id = newId(),
-        pngBase64 = pngBase64,
-        left = left,
-        top = top,
-        width = width,
-        height = height,
-        opacity = opacity,
-    )
-
-    override fun copy(): Element = copy()
 
     companion object {
         fun fromJson(json: JSONObject): ImageElement = ImageElement(
