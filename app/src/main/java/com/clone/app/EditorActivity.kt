@@ -6,7 +6,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
+import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +18,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.clone.app.model.AnimationProject
 import com.clone.app.model.BlendMode
@@ -35,6 +39,9 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var store: ProjectStore
     private val scope = CoroutineScope(Dispatchers.Main)
     private var job: Job? = null
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { importImageFromUri(it) }
+    }
 
     private val timelineItems = mutableListOf<View>()
 
@@ -106,6 +113,9 @@ class EditorActivity : AppCompatActivity() {
         findViewById<Button>(R.id.delFrameButton).setOnClickListener {
             controller.deleteFrame()
             drawingView.deleteFrame()
+        }
+        findViewById<Button>(R.id.importImageButton).setOnClickListener {
+            pickImage()
         }
 
         findViewById<View>(R.id.colorSwatch).setOnClickListener {
@@ -255,6 +265,42 @@ class EditorActivity : AppCompatActivity() {
 
             row.addView(item)
             timelineItems.add(item)
+        }
+    }
+
+    private fun pickImage() {
+        pickImageLauncher.launch("image/*")
+    }
+
+    private fun importImageFromUri(uri: Uri) {
+        try {
+            val inputStream = contentResolver.openInputStream(uri)
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+            if (bitmap == null) return
+
+            val project = controller.getProject()
+            val maxWidth = project.width
+            val maxHeight = project.height
+            val scaled = Bitmap.createScaledBitmap(bitmap, maxWidth, maxHeight, true)
+            bitmap.recycle()
+
+            val baos = java.io.ByteArrayOutputStream()
+            scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, baos)
+            val base64 = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.DEFAULT)
+            scaled.recycle()
+
+            val element = com.clone.app.model.ImageElement(
+                pngBase64 = base64,
+                left = 0f,
+                top = 0f,
+                width = maxWidth.toFloat(),
+                height = maxHeight.toFloat(),
+            )
+            controller.addElement(element)
+            drawingView.requestRender()
+        } catch (e: Exception) {
+            // Ignore import errors
         }
     }
 
