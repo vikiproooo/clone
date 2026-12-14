@@ -166,11 +166,28 @@ class DrawingView @JvmOverloads constructor(
         requestRender()
     }
 
+    // Move tool
+    fun selectElementAt(x: Float, y: Float): Boolean {
+        return renderer.selectElementAt(x, y)
+    }
+
+    fun moveSelected(dx: Float, dy: Float) {
+        renderer.moveSelected(dx, dy)
+        requestRender()
+    }
+
+    fun clearSelection() {
+        renderer.clearSelection()
+    }
+
     fun renderFrame(frameIndex: Int): Bitmap {
         return renderer.renderFrame(frameIndex)
     }
 
     private var strokeActive = false
+    private var moveLastX = 0f
+    private var moveLastY = 0f
+    private var moveActive = false
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val project = renderer.getProject()
@@ -186,6 +203,16 @@ class DrawingView @JvmOverloads constructor(
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                if (renderer.getProject().width > 0 && renderer.getTool() == 7) {
+                    // Move tool: try to select element
+                    val pts = toCanvas(event.x, event.y)
+                    moveLastX = pts[0]
+                    moveLastY = pts[1]
+                    if (renderer.selectElementAt(pts[0], pts[1])) {
+                        moveActive = true
+                        return true
+                    }
+                }
                 strokeActive = true
                 val pts = toCanvas(event.x, event.y)
                 queueEvent { renderer.beginStroke(pts[0], pts[1], event.pressure) }
@@ -193,6 +220,16 @@ class DrawingView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_MOVE -> {
+                if (moveActive && renderer.getTool() == 7) {
+                    val pts = toCanvas(event.x, event.y)
+                    val deltaX = pts[0] - moveLastX
+                    val deltaY = pts[1] - moveLastY
+                    moveLastX = pts[0]
+                    moveLastY = pts[1]
+                    renderer.moveSelected(deltaX, deltaY)
+                    requestRender()
+                    return true
+                }
                 if (!strokeActive) return true
                 val pts = toCanvas(event.x, event.y)
                 for (i in 0 until event.historySize) {
@@ -204,6 +241,11 @@ class DrawingView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (moveActive && renderer.getTool() == 7) {
+                    moveActive = false
+                    renderer.clearSelection()
+                    return true
+                }
                 if (strokeActive) {
                     strokeActive = false
                     queueEvent { renderer.endStroke() }

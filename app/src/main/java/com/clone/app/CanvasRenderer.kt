@@ -56,6 +56,12 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var downX = 0f
     private var downY = 0f
 
+    // Move tool selection
+    private var selectedElementId: String? = null
+    private var selectedElementLayerId: String? = null
+    private var selectedStartX = 0f
+    private var selectedStartY = 0f
+
     // GL
     private var program = 0
     private var aPosition = 0
@@ -85,6 +91,8 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     fun getProject(): AnimationProject = project
 
     fun getFrameIndex(): Int = frameIndex
+
+    fun getTool(): Int = tool
 
     fun selectFrame(index: Int) {
         frameIndex = index.coerceIn(0, project.frames.size - 1)
@@ -364,6 +372,96 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         } else if (tool == 4) {
             // text handled via dialog
         }
+    }
+
+    /** Hit-test: find the topmost element at (x, y) on the current layer. */
+    fun selectElementAt(x: Float, y: Float): Boolean {
+        val layer = project.layers.firstOrNull() ?: return false
+        val frame = currentFrame() ?: return false
+        val elements = frame.elementsFor(layer.id)
+        // Check from top to bottom (last drawn is on top)
+        for (i in elements.indices.reversed()) {
+            val element = elements[i]
+            if (elementHitTest(element, x, y)) {
+                selectedElementId = element.id
+                selectedElementLayerId = layer.id
+                selectedStartX = x
+                selectedStartY = y
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun elementHitTest(element: Element, x: Float, y: Float): Boolean {
+        return when (element) {
+            is StrokeElement -> {
+                // Check if point is near any stroke point
+                for (i in 0 until element.points.size step 3) {
+                    val ex = element.points[i]
+                    val ey = element.points[i + 1]
+                    if (Math.hypot(x - ex, y - ey) <= element.width / 2f + 10f) {
+                        return true
+                    }
+                }
+                false
+            }
+            is ShapeElement -> {
+                val left = Math.min(element.startX, element.endX)
+                val top = Math.min(element.startY, element.endY)
+                val right = Math.max(element.startX, element.endX)
+                val bottom = Math.max(element.startY, element.endY)
+                x >= left - 10f && x <= right + 10f && y >= top - 10f && y <= bottom + 10f
+            }
+            is TextElement -> {
+                // Approximate text bounds
+                val textWidth = element.text.length * element.fontSize * 0.6f
+                x >= element.x - 10f && x <= element.x + textWidth + 10f &&
+                    y >= element.y - element.fontSize - 10f && y <= element.y + 10f
+            }
+            is ImageElement -> {
+                x >= element.left - 10f && x <= element.left + element.width + 10f &&
+                    y >= element.top - 10f && y <= element.top + element.height + 10f
+            }
+        }
+    }
+
+    fun moveSelected(dx: Float, dy: Float) {
+        if (selectedElementId == null || selectedElementLayerId == null) return
+        val frame = currentFrame() ?: return
+        val elements = frame.elementsFor(selectedElementLayerId!!)
+        for (element in elements) {
+            if (element.id == selectedElementId) {
+                when (element) {
+                    is StrokeElement -> {
+                        for (i in 0 until element.points.size step 3) {
+                            element.points[i] += dx
+                            element.points[i + 1] += dy
+                        }
+                    }
+                    is ShapeElement -> {
+                        element.startX += dx
+                        element.startY += dy
+                        element.endX += dx
+                        element.endY += dy
+                    }
+                    is TextElement -> {
+                        element.x += dx
+                        element.y += dy
+                    }
+                    is ImageElement -> {
+                        element.left += dx
+                        element.top += dy
+                    }
+                }
+                break
+            }
+        }
+    }
+
+    fun clearSelection() {
+        selectedElementId = null
+        selectedElementLayerId = null
     }
 
     // ------------------------------------------------------------------
