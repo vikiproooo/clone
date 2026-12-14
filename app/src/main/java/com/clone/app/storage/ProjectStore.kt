@@ -4,6 +4,8 @@ import android.content.Context
 import com.clone.app.model.AnimationProject
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import kotlin.collections.sortedByDescending
 import org.json.JSONObject
 
 /** Persists animation projects as JSON files in the app's internal files dir. */

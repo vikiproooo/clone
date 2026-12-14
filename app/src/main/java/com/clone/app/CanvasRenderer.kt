@@ -148,9 +148,9 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val source = currentFrame()
         val newFrame = Frame()
         for (layer in project.layers) {
+            val sourceElements = source?.content?.get(layer.id)
             newFrame.content[layer.id] =
-                source?.content[layer.id]?.map { it.copy() }?.toMutableList() ??
-                    mutableListOf()
+                sourceElements?.map { it.copy() }.toMutableList() ?: mutableListOf()
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
@@ -161,9 +161,9 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val source = currentFrame() ?: return
         val newFrame = Frame()
         for (layer in project.layers) {
+            val sourceElements = source.content?.get(layer.id)
             newFrame.content[layer.id] =
-                source.content[layer.id]?.map { it.copy() }?.toMutableList() ??
-                    mutableListOf()
+                sourceElements?.map { it.copy() }.toMutableList() ?: mutableListOf()
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
