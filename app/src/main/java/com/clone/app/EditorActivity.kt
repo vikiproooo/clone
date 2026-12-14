@@ -3,20 +3,30 @@ package com.clone.app
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.clone.app.model.AnimationProject
 import com.clone.app.model.BlendMode
+import com.clone.app.model.Frame
+import com.clone.app.model.LayerInfo
 import com.clone.app.state.EditorController
 
 class EditorActivity : AppCompatActivity() {
     private lateinit var drawingView: DrawingView
     private lateinit var controller: EditorController
+
+    private val timelineItems = mutableListOf<View>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +34,6 @@ class EditorActivity : AppCompatActivity() {
 
         val projectId = intent.getStringExtra("projectId")
         val project: AnimationProject = if (projectId != null) {
-            // Load from store - simplified: create new for now
             AnimationProject.empty("Loaded Project")
         } else {
             AnimationProject.empty("Untitled")
@@ -34,11 +43,11 @@ class EditorActivity : AppCompatActivity() {
         drawingView = findViewById(R.id.drawingView)
         drawingView.setController(controller)
 
-        // Controller listener to refresh UI when state changes
         controller.addListener {
             runOnUiThread {
                 updateTitle()
                 updateLayerLabel()
+                rebuildTimeline()
             }
         }
 
@@ -59,27 +68,47 @@ class EditorActivity : AppCompatActivity() {
             controller.addFrame()
             drawingView.addFrame()
         }
+        findViewById<Button>(R.id.dupFrameButton).setOnClickListener {
+            controller.duplicateFrame()
+            drawingView.duplicateFrame()
+        }
+        findViewById<Button>(R.id.delFrameButton).setOnClickListener {
+            controller.deleteFrame()
+            drawingView.deleteFrame()
+        }
 
-        // Color swatch
         findViewById<View>(R.id.colorSwatch).setOnClickListener {
             ColorPickerSheet.show(this, controller)
             updateColorSwatch()
         }
 
-        // Brush size - opens brush settings
         findViewById<TextView>(R.id.brushSizeLabel).setOnClickListener {
             BrushSettingsSheet.show(this, controller)
         }
 
-        // Layers
         findViewById<TextView>(R.id.layerLabel).setOnClickListener {
             LayersSheet.show(this, controller)
+        }
+
+        findViewById<Button>(R.id.onionButton).setOnClickListener {
+            controller.toggleOnionSkin()
+            drawingView.toggleOnionSkin()
+            updateOnionButton()
+        }
+
+        findViewById<Button>(R.id.gridButton).setOnClickListener {
+            controller.toggleGrid()
+            drawingView.toggleGrid()
+            updateGridButton()
         }
 
         setupTools()
         updateTitle()
         updateLayerLabel()
         updateColorSwatch()
+        updateOnionButton()
+        updateGridButton()
+        rebuildTimeline()
     }
 
     override fun onResume() {
@@ -104,10 +133,7 @@ class EditorActivity : AppCompatActivity() {
             val button = Button(this).apply {
                 text = name
                 setTextColor(
-                    if (index == 0)
-                        getColor(R.color.accent)
-                    else
-                        getColor(R.color.text_muted),
+                    if (index == 0) getColor(R.color.accent) else getColor(R.color.text_muted),
                 )
                 setBackgroundColor(Color.TRANSPARENT)
                 minWidth = 0
@@ -120,10 +146,7 @@ class EditorActivity : AppCompatActivity() {
                     for (i in 0 until row.childCount) {
                         val b = row.getChildAt(i) as Button
                         b.setTextColor(
-                            if (i == index)
-                                getColor(R.color.accent)
-                            else
-                                getColor(R.color.text_muted),
+                            if (i == index) getColor(R.color.accent) else getColor(R.color.text_muted),
                         )
                     }
                 }
@@ -138,17 +161,92 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateLayerLabel() {
         val layer = controller.getCurrentLayer()
-        val text = if (layer != null) "${layer.name}" else "Layer"
-        findViewById<TextView>(R.id.layerLabel).text = text
+        findViewById<TextView>(R.id.layerLabel).text = if (layer != null) layer.name else "Layer"
     }
 
     private fun updateColorSwatch() {
-        val swatch = findViewById<View>(R.id.colorSwatch)
-        swatch.setBackgroundColor(controller.getColor())
+        findViewById<View>(R.id.colorSwatch).setBackgroundColor(controller.getColor())
     }
 
     private fun updatePlayButton() {
-        val btn = findViewById<Button>(R.id.playButton)
-        btn.text = if (controller.isPlaying()) "⏸" else "▶"
+        findViewById<Button>(R.id.playButton).text = if (controller.isPlaying()) "⏸" else "▶"
+    }
+
+    private fun updateOnionButton() {
+        val btn = findViewById<Button>(R.id.onionButton)
+        btn.setTextColor(
+            if (controller.isOnionEnabled()) getColor(R.color.accent) else getColor(R.color.text_muted),
+        )
+    }
+
+    private fun updateGridButton() {
+        val btn = findViewById<Button>(R.id.gridButton)
+        btn.setTextColor(
+            if (controller.isGridEnabled()) getColor(R.color.accent) else getColor(R.color.text_muted),
+        )
+    }
+
+    private fun rebuildTimeline() {
+        val row = findViewById<LinearLayout>(R.id.timelineRow)
+        row.removeAllViews()
+        timelineItems.clear()
+
+        val project = controller.getProject()
+        for (i in project.frames.indices) {
+            val item = LayoutInflater.from(this)
+                .inflate(R.layout.item_timeline_frame, row, false) as FrameLayout
+            val thumb = item.findViewById<ImageView>(R.id.frameThumbnail)
+            val selected = item.findViewById<View>(R.id.frameSelected)
+            val number = item.findViewById<TextView>(R.id.frameNumber)
+            val hold = item.findViewById<TextView>(R.id.frameHold)
+
+            number.text = (i + 1).toString()
+            val frame = project.frames[i]
+            hold.text = if (frame.hold > 1) "×${frame.hold}" else ""
+
+            // Render thumbnail
+            val bm = Bitmap.createBitmap(project.width, project.height, Bitmap.Config.ARGB_8888)
+            // We'd render here, but for now show a placeholder
+            thumb.setImageDrawable(BitmapDrawable(resources, bm))
+
+            val isSelected = i == controller.getFrameIndex()
+            selected.alpha = if (isSelected) 0.3f else 0f
+
+            item.setOnClickListener {
+                controller.selectFrame(i)
+                drawingView.selectFrame(i)
+                rebuildTimeline()
+            }
+            item.setOnLongClickListener {
+                showFrameActions(i)
+                true
+            }
+
+            row.addView(item)
+            timelineItems.add(item)
+        }
+    }
+
+    private fun showFrameActions(index: Int) {
+        val options = arrayOf("Duplicate", "Delete", "Hold ×1", "Hold ×2", "Hold ×3")
+        AlertDialog.Builder(this)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        controller.duplicateFrame()
+                        drawingView.duplicateFrame()
+                        rebuildTimeline()
+                    }
+                    1 -> {
+                        controller.deleteFrame()
+                        drawingView.deleteFrame()
+                        rebuildTimeline()
+                    }
+                    2 -> controller.setFrameHold(1)
+                    3 -> controller.setFrameHold(2)
+                    4 -> controller.setFrameHold(3)
+                }
+            }
+            .show()
     }
 }

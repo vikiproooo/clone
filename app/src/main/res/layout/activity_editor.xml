@@ -123,6 +123,26 @@
                 android:text="Layers"
                 android:textColor="@color/text_muted"
                 android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/onionButton"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="🧅"
+                android:textColor="@color/text_muted"
+                android:textSize="18sp" />
+
+            <Button
+                android:id="@+id/gridButton"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="#"
+                android:textColor="@color/text_muted"
+                android:textSize="18sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -162,7 +182,59 @@
                 android:text="+ Frame"
                 android:textColor="@color/text"
                 android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/dupFrameButton"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Dup"
+                android:textColor="@color/text"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/delFrameButton"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Del"
+                android:textColor="@color/text"
+                android:textSize="12sp" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Timeline -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@color/surface_high"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="6dp"
+            android:text="Timeline"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <HorizontalScrollView
+            android:id="@+id/timelineScroll"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/timelineRow"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp" />
+        </HorizontalScrollView>
     </LinearLayout>
 
 </LinearLayout>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="52dp"
+    android:layout_height="match_parent"
+    android:layout_marginEnd="6dp">
+
+    <ImageView
+        android:id="@+id/frameThumbnail"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/canvas_dark"
+        android:scaleType="centerInside" />
+
+    <View
+        android:id="@+id/frameSelected"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/accent"
+        android:alpha="0.0" />
+
+    <TextView
+        android:id="@+id/frameNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="left|top"
+        android:layout_margin="3dp"
+        android:text="1"
+        android:textColor="@color/text"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/frameHold"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="right|bottom"
+        android:layout_margin="2dp"
+        android:text="×1"
+        android:textColor="@color/accent_soft"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+
+</FrameLayout>
