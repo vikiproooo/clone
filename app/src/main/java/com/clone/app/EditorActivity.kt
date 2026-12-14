@@ -88,6 +88,9 @@ class EditorActivity : AppCompatActivity() {
             controller.redo()
             drawingView.redo()
         }
+        findViewById<Button>(R.id.exportButton).setOnClickListener {
+            ExportSheet.show(this, controller, drawingView)
+        }
         findViewById<Button>(R.id.playButton).setOnClickListener {
             controller.togglePlayback()
             updatePlayButton()

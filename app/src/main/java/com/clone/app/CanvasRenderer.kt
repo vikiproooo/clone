@@ -742,11 +742,13 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     // Snapshots / encoding
     // ------------------------------------------------------------------
 
-    private fun snapshotCurrentFrame(): Bitmap {
+    fun renderFrame(frameIndex: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(project.width, project.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(project.background)
-        val frame = currentFrame() ?: return bitmap
+        val frames = project.frames
+        if (frameIndex < 0 || frameIndex >= frames.size) return bitmap
+        val frame = frames[frameIndex]
         for (layer in project.layers.reversed()) {
             if (!layer.visible) continue
             val elements = frame.content[layer.id] ?: continue
@@ -762,6 +764,8 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         return bitmap
     }
+
+    private fun snapshotCurrentFrame(): Bitmap = renderFrame(frameIndex)
 
     private fun drawElementToCanvas(canvas: Canvas, element: Element, paint: Paint) {
         when (element) {

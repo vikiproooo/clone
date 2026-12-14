@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Export Animation"
+        android:textColor="@color/text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/exportFrameCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="0 frames"
+        android:textColor="@color/text_muted"
+        android:textSize="14sp" />
+
+    <CheckBox
+        android:id="@+id/exportAllCheck"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Export all frames"
+        android:textColor="@color/text" />
+
+    <CheckBox
+        android:id="@+id/exportGifCheck"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Export as GIF"
+        android:textColor="@color/text" />
+
+    <ProgressBar
+        android:id="@+id/exportProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/exportStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text=""
+        android:textColor="@color/text_muted"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/exportCancel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Cancel"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp"
+            android:backgroundTint="@color/surface_high" />
+
+        <Button
+            android:id="@+id/exportSave"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Save PNG"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:backgroundTint="@color/accent" />
+    </LinearLayout>
+
+</LinearLayout>

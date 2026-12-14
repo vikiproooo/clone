@@ -1,6 +1,7 @@
 package com.clone.app
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -163,6 +164,10 @@ class DrawingView @JvmOverloads constructor(
     fun endStroke() {
         queueEvent { renderer.endStroke() }
         requestRender()
+    }
+
+    fun renderFrame(frameIndex: Int): Bitmap {
+        return renderer.renderFrame(frameIndex)
     }
 
     private var strokeActive = false
