@@ -77,13 +77,13 @@ class EditorController(private val project: AnimationProject) {
         listeners.remove(listener)
     }
 
-    private fun notify() {
+    private fun notifyListeners() {
         for (l in listeners) l()
     }
 
     private fun markChanged() {
         project.updatedAt = System.currentTimeMillis()
-        notify()
+        notifyListeners()
     }
 
     // ------------------------------------------------------------------
@@ -92,12 +92,12 @@ class EditorController(private val project: AnimationProject) {
 
     fun selectFrame(index: Int) {
         frameIndex = index.coerceIn(0, project.frames.size - 1)
-        notify()
+        notifyListeners()
     }
 
     fun selectLayer(index: Int) {
         layerIndex = index.coerceIn(0, project.layers.size - 1)
-        notify()
+        notifyListeners()
     }
 
     // ------------------------------------------------------------------
@@ -108,56 +108,56 @@ class EditorController(private val project: AnimationProject) {
 
     fun setTool(index: Int) {
         tool = index
-        notify()
+        notifyListeners()
     }
 
     fun getColor(): Int = brushColor
 
     fun setColor(color: Int) {
         brushColor = color
-        notify()
+        notifyListeners()
     }
 
     fun getBrushWidth(): Float = brushWidth
 
     fun setBrushWidth(width: Float) {
         brushWidth = width.coerceIn(0.5f, 400f)
-        notify()
+        notifyListeners()
     }
 
     fun getBrushOpacity(): Float = brushOpacity
 
     fun setBrushOpacity(opacity: Float) {
         brushOpacity = opacity.coerceIn(0.01f, 1f)
-        notify()
+        notifyListeners()
     }
 
     fun isPressureEnabled(): Boolean = pressureEnabled
 
     fun togglePressure() {
         pressureEnabled = !pressureEnabled
-        notify()
+        notifyListeners()
     }
 
     fun isSmoothingEnabled(): Boolean = smoothingEnabled
 
     fun toggleSmoothing() {
         smoothingEnabled = !smoothingEnabled
-        notify()
+        notifyListeners()
     }
 
     fun isMirrorEnabled(): Boolean = mirrorEnabled
 
     fun toggleMirror() {
         mirrorEnabled = !mirrorEnabled
-        notify()
+        notifyListeners()
     }
 
     fun isGridEnabled(): Boolean = gridEnabled
 
     fun toggleGrid() {
         gridEnabled = !gridEnabled
-        notify()
+        notifyListeners()
     }
 
     // ------------------------------------------------------------------
@@ -168,28 +168,28 @@ class EditorController(private val project: AnimationProject) {
 
     fun toggleOnionSkin() {
         onionEnabled = !onionEnabled
-        notify()
+        notifyListeners()
     }
 
     fun getOnionBefore(): Int = onionBefore
 
     fun setOnionBefore(count: Int) {
         onionBefore = count.coerceIn(0, 5)
-        notify()
+        notifyListeners()
     }
 
     fun getOnionAfter(): Int = onionAfter
 
     fun setOnionAfter(count: Int) {
         onionAfter = count.coerceIn(0, 5)
-        notify()
+        notifyListeners()
     }
 
     fun getOnionOpacity(): Float = onionOpacity
 
     fun setOnionOpacity(opacity: Float) {
         onionOpacity = opacity.coerceIn(0.05f, 1f)
-        notify()
+        notifyListeners()
     }
 
     // ------------------------------------------------------------------
@@ -427,7 +427,7 @@ class EditorController(private val project: AnimationProject) {
             override fun run() {
                 if (!playing) return
                 frameIndex = (frameIndex + 1) % project.frames.size
-                notify()
+                notifyListeners()
                 playHandler.postDelayed(this, (1000 / project.fps).toLong())
             }
         }
@@ -438,7 +438,7 @@ class EditorController(private val project: AnimationProject) {
         playing = false
         playHandler.removeCallbacks(playRunnable!!)
         playRunnable = null
-        notify()
+        notifyListeners()
     }
 
     // ------------------------------------------------------------------
@@ -465,7 +465,7 @@ class EditorController(private val project: AnimationProject) {
         redoStack.add(project.toJson().toString())
         val json = undoStack.removeAt(undoStack.size - 1)
         restoreFromJson(json)
-        notify()
+        notifyListeners()
     }
 
     fun redo() {
@@ -473,7 +473,7 @@ class EditorController(private val project: AnimationProject) {
         undoStack.add(project.toJson().toString())
         val json = redoStack.removeAt(redoStack.size - 1)
         restoreFromJson(json)
-        notify()
+        notifyListeners()
     }
 
     private fun restoreFromJson(json: String) {
