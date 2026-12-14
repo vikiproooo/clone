@@ -326,11 +326,23 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     fun endStroke() {
         if (tool == 0 || tool == 1) {
             currentStroke?.let {
-                currentFrame()?.content?.getOrPut(project.layers.firstOrNull()?.id ?: "") {
-                    mutableListOf()
-                }?.add(it.toElement())
+                val layerId = project.layers.firstOrNull()?.id ?: ""
+                val elements = currentFrame()?.content?.getOrPut(layerId) { mutableListOf() }
+                elements?.add(it.toElement())
+                // Mirror stroke across vertical center line
+                if (mirrorEnabled && tool == 0) {
+                    val mirrored = it.toElement() as StrokeElement
+                    val mirroredPoints = mutableListOf<Float>()
+                    for (i in 0 until it.points.size step 3) {
+                        mirroredPoints.add(canvasWidth - it.points[i])
+                        mirroredPoints.add(it.points[i + 1])
+                        mirroredPoints.add(it.points[i + 2])
+                    }
+                    mirrored.points.clear()
+                    mirrored.points.addAll(mirroredPoints)
+                    elements?.add(mirrored)
+                }
                 currentStroke = null
-        
             }
         } else if (tool == 3) {
             currentShape?.let {
