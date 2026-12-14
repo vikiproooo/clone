@@ -4,7 +4,6 @@ import android.content.Context
 import com.clone.app.model.AnimationProject
 import java.io.File
 import java.io.FileOutputStream
-import java.nio.file.Files
 import kotlin.collections.sortedByDescending
 import org.json.JSONObject
 
@@ -19,7 +18,7 @@ class ProjectStore(private val context: Context) {
         return files.sortedByDescending { it.lastModified() }.mapNotNull { file ->
             try {
                 AnimationProject.fromJson(
-                    JSONObject(java.nio.file.Files.readString(file.toPath())),
+                    JSONObject(file.readText()),
                 )
             } catch (_: Exception) {
                 null
