@@ -280,8 +280,13 @@ class EditorController(private val project: AnimationProject) {
         val source = getCurrentFrame()
         val newFrame = Frame()
         for (layer in project.layers) {
-            newFrame.content[layer.id] =
-                if (duplicate) source?.elementsFor(layer.id)?.map { it.copy() }?.toMutableList() else mutableListOf<Element>()
+            val elements = if (duplicate) {
+                source?.elementsFor(layer.id)?.map { it.copy() }?.toMutableList()
+                    ?: mutableListOf<Element>()
+            } else {
+                mutableListOf<Element>()
+            }
+            newFrame.content[layer.id] = elements
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
