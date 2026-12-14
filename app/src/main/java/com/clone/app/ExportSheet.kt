@@ -58,7 +58,7 @@ class ExportSheet private constructor(
             exportDir.mkdirs()
 
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val framesToExport = if (exportAll) project.frames.indices else listOf(controller.getFrameIndex())
+            val framesToExport = if (exportAll) project.frames.indices.toList() else listOf(controller.getFrameIndex())
 
             var count = 0
             for (i in framesToExport) {
