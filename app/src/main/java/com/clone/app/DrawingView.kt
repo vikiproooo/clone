@@ -180,6 +180,16 @@ class DrawingView @JvmOverloads constructor(
         renderer.clearSelection()
     }
 
+    // Lasso tool
+    fun moveLassoSelection(dx: Float, dy: Float) {
+        renderer.moveLassoSelection(dx, dy)
+        requestRender()
+    }
+
+    fun clearLassoSelection() {
+        renderer.clearLassoSelection()
+    }
+
     fun renderFrame(frameIndex: Int): Bitmap {
         return renderer.renderFrame(frameIndex)
     }
@@ -188,6 +198,9 @@ class DrawingView @JvmOverloads constructor(
     private var moveLastX = 0f
     private var moveLastY = 0f
     private var moveActive = false
+    private var lassoDragActive = false
+    private var lassoDragLastX = 0f
+    private var lassoDragLastY = 0f
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val project = renderer.getProject()
@@ -203,7 +216,8 @@ class DrawingView @JvmOverloads constructor(
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (renderer.getProject().width > 0 && renderer.getTool() == 7) {
+                val tool = renderer.getTool()
+                if (tool == 7) {
                     // Move tool: try to select element
                     val pts = toCanvas(event.x, event.y)
                     moveLastX = pts[0]
@@ -212,6 +226,21 @@ class DrawingView @JvmOverloads constructor(
                         moveActive = true
                         return true
                     }
+                } else if (tool == 5) {
+                    // Lasso tool: if selection exists, start drag; else start new path
+                    val pts = toCanvas(event.x, event.y)
+                    moveLastX = pts[0]
+                    moveLastY = pts[1]
+                    lassoDragLastX = pts[0]
+                    lassoDragLastY = pts[1]
+                    if (renderer.hasLassoSelection()) {
+                        lassoDragActive = true
+                        return true
+                    }
+                    lassoDragActive = true
+                    queueEvent { renderer.beginStroke(pts[0], pts[1], event.pressure) }
+                    requestRender()
+                    return true
                 }
                 strokeActive = true
                 val pts = toCanvas(event.x, event.y)
@@ -230,6 +259,25 @@ class DrawingView @JvmOverloads constructor(
                     requestRender()
                     return true
                 }
+                if (lassoDragActive && renderer.getTool() == 5) {
+                    // Drag lasso selection
+                    val pts = toCanvas(event.x, event.y)
+                    val deltaX = pts[0] - lassoDragLastX
+                    val deltaY = pts[1] - lassoDragLastY
+                    lassoDragLastX = pts[0]
+                    lassoDragLastY = pts[1]
+                    renderer.moveLassoSelection(deltaX, deltaY)
+                    return true
+                }
+                if (renderer.getTool() == 5) {
+                    // Lasso: add point to path
+                    val pts = toCanvas(event.x, event.y)
+                    moveLastX = pts[0]
+                    moveLastY = pts[1]
+                    queueEvent { renderer.addPoint(pts[0], pts[1], event.pressure) }
+                    requestRender()
+                    return true
+                }
                 if (!strokeActive) return true
                 val pts = toCanvas(event.x, event.y)
                 for (i in 0 until event.historySize) {
@@ -244,6 +292,17 @@ class DrawingView @JvmOverloads constructor(
                 if (moveActive && renderer.getTool() == 7) {
                     moveActive = false
                     renderer.clearSelection()
+                    return true
+                }
+                if (lassoDragActive && renderer.getTool() == 5) {
+                    lassoDragActive = false
+                    return true
+                }
+                if (renderer.getTool() == 5) {
+                    // End lasso path; if no drag, selection is already made in endStroke
+                    queueEvent { renderer.endStroke() }
+                    requestRender()
+                    // If elements were selected, allow immediate drag on next down
                     return true
                 }
                 if (strokeActive) {

@@ -56,6 +56,11 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var downX = 0f
     private var downY = 0f
 
+    // Lasso selection
+    private var lassoPoints: MutableList<FloatArray> = mutableListOf()
+    private var lassoActive = false
+    private var lassoSelectedElements: MutableList<Element> = mutableListOf()
+
     // Move tool selection
     private var selectedElementId: String? = null
     private var selectedElementLayerId: String? = null
@@ -304,7 +309,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 opacity = brushOpacity,
                 eraser = tool == 1,
             )
-    
+
         } else if (tool == 3) {
             currentShape = ShapeDraw(
                 kind = ShapeKind.LINE,
@@ -316,22 +321,32 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 width = brushWidth,
                 opacity = brushOpacity,
             )
-    
+
+        } else if (tool == 5) {
+            // Lasso tool
+            lassoActive = true
+            lassoPoints = mutableListOf()
+            lassoPoints.add(floatArrayOf(x, y))
+            lassoSelectedElements.clear()
         }
     }
 
     fun addPoint(x: Float, y: Float, pressure: Float) {
         if (tool == 0 || tool == 1) {
             currentStroke?.points?.addAll(listOf(x, y, pressure))
-    
+
         } else if (tool == 3) {
             currentShape?.endX = x
             currentShape?.endY = y
-    
+
+        } else if (tool == 5) {
+            // Lasso: record path
+            lassoPoints.add(floatArrayOf(x, y))
         }
     }
 
     fun endStroke() {
+        if (tool == 0 || tool == 1) {
         if (tool == 0 || tool == 1) {
             currentStroke?.let {
                 val layerId = project.layers.firstOrNull()?.id ?: ""
@@ -371,8 +386,113 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         } else if (tool == 4) {
             // text handled via dialog
+        } else if (tool == 5) {
+            // Finalize lasso selection
+            lassoActive = false
+            if (lassoPoints.size >= 3) {
+                selectElementsInLasso()
+            }
         }
     }
+
+    /** Select all elements on the current layer that fall inside the lasso polygon. */
+    private fun selectElementsInLasso() {
+        val layer = project.layers.firstOrNull() ?: return
+        val frame = currentFrame() ?: return
+        val elements = frame.elementsFor(layer.id)
+        lassoSelectedElements.clear()
+        selectedElementId = null
+        selectedElementLayerId = null
+
+        for (element in elements) {
+            val cx = elementCenterX(element)
+            val cy = elementCenterY(element)
+            if (pointInPolygon(cx, cy)) {
+                lassoSelectedElements.add(element)
+            }
+        }
+    }
+
+    private fun elementCenterX(element: Element): Float = when (element) {
+        is StrokeElement -> {
+            var sum = 0f
+            for (i in 0 until element.points.size step 3) {
+                sum += element.points[i]
+            }
+            if (element.points.isNotEmpty()) sum / (element.points.size / 3) else 0f
+        }
+        is ShapeElement -> (element.startX + element.endX) / 2f
+        is TextElement -> element.x
+        is ImageElement -> element.left + element.width / 2f
+    }
+
+    private fun elementCenterY(element: Element): Float = when (element) {
+        is StrokeElement -> {
+            var sum = 0f
+            for (i in 0 until element.points.size step 3) {
+                sum += element.points[i + 1]
+            }
+            if (element.points.isNotEmpty()) sum / (element.points.size / 3) else 0f
+        }
+        is ShapeElement -> (element.startY + element.endY) / 2f
+        is TextElement -> element.y
+        is ImageElement -> element.top + element.height / 2f
+    }
+
+    private fun pointInPolygon(x: Float, y: Float): Boolean {
+        var inside = false
+        val n = lassoPoints.size
+        if (n < 3) return false
+        var j = n - 1
+        for (i in 0 until n) {
+            val xi = lassoPoints[i][0]
+            val yi = lassoPoints[i][1]
+            val xj = lassoPoints[j][0]
+            val yj = lassoPoints[j][1]
+            if ((yi > y) != (yj > y)) {
+                val xIntersect = (xj - xi) * (y - yi) / (yj - yi) + xi
+                if (x < xIntersect) inside = !inside
+            }
+            j = i
+        }
+        return inside
+    }
+
+    /** Move all lasso-selected elements by dx, dy. */
+    fun moveLassoSelection(dx: Float, dy: Float) {
+        if (lassoSelectedElements.isEmpty()) return
+        val frame = currentFrame() ?: return
+        for (element in lassoSelectedElements) {
+            when (element) {
+                is StrokeElement -> {
+                    for (i in 0 until element.points.size step 3) {
+                        element.points[i] += dx
+                        element.points[i + 1] += dy
+                    }
+                }
+                is ShapeElement -> {
+                    element.startX += dx
+                    element.startY += dy
+                    element.endX += dx
+                    element.endY += dy
+                }
+                is TextElement -> {
+                    element.x += dx
+                    element.y += dy
+                }
+                is ImageElement -> {
+                    element.left += dx
+                    element.top += dy
+                }
+            }
+        }
+    }
+
+    fun clearLassoSelection() {
+        lassoSelectedElements.clear()
+    }
+
+    fun hasLassoSelection(): Boolean = lassoSelectedElements.isNotEmpty()
 
     /** Hit-test: find the topmost element at (x, y) on the current layer. */
     fun selectElementAt(x: Float, y: Float): Boolean {
@@ -533,6 +653,26 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         currentShape?.let {
             drawShape(it, canvasWidth, canvasHeight)
+        }
+
+        // Lasso path (while drawing)
+        if (lassoActive && lassoPoints.size >= 2) {
+            val vertices = ArrayList<Float>()
+            for (i in lassoPoints.indices) {
+                vertices.add(lassoPoints[i][0])
+                vertices.add(lassoPoints[i][1])
+            }
+            // Close the loop
+            vertices.add(lassoPoints.first()[0])
+            vertices.add(lassoPoints.first()[1])
+            drawLineLoop(vertices.toFloatArray(), Color.WHITE, 2f, 1f)
+        }
+
+        // Highlight lasso-selected elements
+        for (element in lassoSelectedElements) {
+            val cx = elementCenterX(element)
+            val cy = elementCenterY(element)
+            drawCircle(cx, cy, 6f, Color.argb(255, 255, 90, 60), 1f)
         }
 
         // Grid
@@ -733,6 +873,31 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
             x2 + px, y2 + py, x2 - px, y2 - py,
         )
         drawStrip(vertices, color, opacity)
+    }
+
+    private fun drawLineLoop(points: FloatArray, color: Int, width: Float, opacity: Float) {
+        val r = Color.red(color) / 255f
+        val g = Color.green(color) / 255f
+        val b = Color.blue(color) / 255f
+        val a = Color.alpha(color) / 255f * opacity
+        GLES20.glUniform4f(uColor, r, g, b, a)
+        GLES20.glUniform1i(uUseTexture, 0)
+        val buffer = makeBuffer(points)
+        GLES20.glEnableVertexAttribArray(aPosition)
+        GLES20.glVertexAttribPointer(aPosition, 2, GLES20.GL_FLOAT, false, 0, buffer)
+        GLES20.glDrawArrays(GLES20.GL_LINE_LOOP, 0, points.size / 2)
+        GLES20.glDisableVertexAttribArray(aPosition)
+    }
+
+    private fun drawCircle(cx: Float, cy: Float, radius: Float, color: Int, opacity: Float) {
+        val segments = 32
+        val vertices = ArrayList<Float>()
+        for (i in 0 until segments) {
+            val angle = 2f * Math.PI.toFloat() * i / segments
+            vertices.add(cx + radius * cos(angle))
+            vertices.add(cy + radius * sin(angle))
+        }
+        drawStrip(vertices.toFloatArray(), color, opacity)
     }
 
     private fun drawOval(rect: RectF, color: Int, opacity: Float, filled: Boolean = false) {
