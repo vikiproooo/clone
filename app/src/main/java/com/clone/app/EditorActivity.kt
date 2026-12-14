@@ -22,10 +22,19 @@ import com.clone.app.model.BlendMode
 import com.clone.app.model.Frame
 import com.clone.app.model.LayerInfo
 import com.clone.app.state.EditorController
+import com.clone.app.storage.ProjectStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class EditorActivity : AppCompatActivity() {
     private lateinit var drawingView: DrawingView
     private lateinit var controller: EditorController
+    private lateinit var store: ProjectStore
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private var job: Job? = null
 
     private val timelineItems = mutableListOf<View>()
 
@@ -33,13 +42,28 @@ class EditorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_editor)
 
-        val projectId = intent.getStringExtra("projectId")
-        val project: AnimationProject = if (projectId != null) {
-            AnimationProject.empty("Loaded Project")
-        } else {
-            AnimationProject.empty("Untitled")
-        }
+        store = ProjectStore(this)
 
+        val projectId = intent.getStringExtra("projectId")
+        if (projectId != null) {
+            job = scope.launch {
+                val loaded = withContext(Dispatchers.Default) {
+                    store.loadAll().firstOrNull { it.id == projectId }
+                }
+                if (loaded != null) {
+                    runOnUiThread {
+                        initEditor(loaded)
+                    }
+                } else {
+                    finish()
+                }
+            }
+        } else {
+            initEditor(AnimationProject.empty("Untitled"))
+        }
+    }
+
+    private fun initEditor(project: AnimationProject) {
         controller = EditorController(project)
         drawingView = findViewById(R.id.drawingView)
         drawingView.setController(controller)
@@ -52,7 +76,10 @@ class EditorActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.backButton).setOnClickListener {
+            saveProject()
+            finish()
+        }
         findViewById<Button>(R.id.undoButton).setOnClickListener {
             controller.undo()
             drawingView.undo()
@@ -120,11 +147,6 @@ class EditorActivity : AppCompatActivity() {
     override fun onPause() {
         drawingView.onPause()
         super.onPause()
-    }
-
-    override fun onDestroy() {
-        controller.dispose()
-        super.onDestroy()
     }
 
     private fun setupTools() {
@@ -249,5 +271,19 @@ class EditorActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    private fun saveProject() {
+        job = scope.launch {
+            withContext(Dispatchers.Default) {
+                store.save(controller.getProject())
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        job?.cancel()
+        controller.dispose()
+        super.onDestroy()
     }
 }
