@@ -150,7 +150,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         for (layer in project.layers) {
             val sourceElements = source?.content?.get(layer.id)
             newFrame.content[layer.id] =
-                sourceElements?.map { it.copy() }.toMutableList() ?: mutableListOf()
+                sourceElements?.map { it.copy() }?.toMutableList() ?: mutableListOf()
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
@@ -163,7 +163,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         for (layer in project.layers) {
             val sourceElements = source.content?.get(layer.id)
             newFrame.content[layer.id] =
-                sourceElements?.map { it.copy() }.toMutableList() ?: mutableListOf()
+                sourceElements?.map { it.copy() }?.toMutableList() ?: mutableListOf()
         }
         project.frames.add(frameIndex + 1, newFrame)
         frameIndex++
@@ -414,7 +414,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
 
         // Current frame
-        drawFrame(currentFrame() ?: project.frames.firstOrNull() ?: return, canvasWidth, canvasHeight, 0xFFFFFFFF, 1f)
+        drawFrame(currentFrame() ?: project.frames.firstOrNull() ?: return, canvasWidth, canvasHeight, -1, 1f)
 
         // Live stroke / shape
         currentStroke?.let {
@@ -699,8 +699,8 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         val bounds = RectF()
         paint.getTextBounds(element.text, 0, element.text.length, bounds.toAndroidRect())
-        val w = bounds.width().coerceAtLeast(1).toInt()
-        val h = bounds.height().coerceAtLeast(1).toInt()
+        val w = max(1, bounds.width().toInt())
+        val h = max(1, bounds.height().toInt())
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         paint.color = element.color

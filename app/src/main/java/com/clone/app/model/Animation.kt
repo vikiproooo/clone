@@ -40,7 +40,7 @@ class StrokeElement(
         pressures.add(pressure)
     }
 
-    fun copy(): StrokeElement = StrokeElement(
+    override fun copy(): StrokeElement = StrokeElement(
         id = id,
         points = points.toMutableList(),
         pressures = pressures.toMutableList(),
@@ -114,7 +114,7 @@ class ShapeElement(
         put("filled", filled)
     }
 
-    fun copy(): ShapeElement = ShapeElement(
+    override fun copy(): ShapeElement = ShapeElement(
         id = newId(),
         kind = kind,
         startX = startX,
@@ -167,7 +167,7 @@ class TextElement(
         put("italic", italic)
     }
 
-    fun copy(): TextElement = TextElement(
+    override fun copy(): TextElement = TextElement(
         id = newId(),
         text = text,
         x = x,
@@ -215,7 +215,7 @@ class ImageElement(
         put("opacity", opacity.toDouble())
     }
 
-    fun copy(): ImageElement = ImageElement(
+    override fun copy(): ImageElement = ImageElement(
         id = newId(),
         pngBase64 = pngBase64,
         left = left,

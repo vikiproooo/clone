@@ -15,7 +15,7 @@ class ProjectStore(private val context: Context) {
     /** Returns all projects, newest first (blocking IO). */
     fun loadAll(): List<AnimationProject> {
         val files = dir.listFiles { f -> f.isFile && f.extension == "json" }
-            ?: emptyList()
+            ?: emptyList<File>()
         return files.sortedByDescending { it.lastModified() }.mapNotNull { file ->
             try {
                 AnimationProject.fromJson(
