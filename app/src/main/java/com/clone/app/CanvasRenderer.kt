@@ -334,7 +334,7 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     val mirrored = it.toElement() as StrokeElement
                     val mirroredPoints = mutableListOf<Float>()
                     for (i in 0 until it.points.size step 3) {
-                        mirroredPoints.add(canvasWidth - it.points[i])
+                        mirroredPoints.add(project.width.toFloat() - it.points[i])
                         mirroredPoints.add(it.points[i + 1])
                         mirroredPoints.add(it.points[i + 2])
                     }
