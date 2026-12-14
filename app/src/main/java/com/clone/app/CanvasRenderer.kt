@@ -400,7 +400,8 @@ class CanvasRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 for (i in 0 until element.points.size step 3) {
                     val ex = element.points[i]
                     val ey = element.points[i + 1]
-                    if (Math.hypot(x - ex, y - ey) <= element.width / 2f + 10f) {
+                    val dist = (x - ex) * (x - ex) + (y - ey) * (y - ey)
+                    if (dist <= (element.width / 2f + 10f) * (element.width / 2f + 10f)) {
                         return true
                     }
                 }
