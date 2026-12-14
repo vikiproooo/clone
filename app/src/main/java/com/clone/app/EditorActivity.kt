@@ -315,42 +315,9 @@ class EditorActivity : AppCompatActivity() {
         fpsInput.setTextColor(android.graphics.Color.BLACK)
         fpsInput.setPadding(16, 16, 16, 16)
 
-        val bgButton = android.widget.Button(this)
-        bgButton.text = "Background Color"
-        bgButton.setTextColor(android.graphics.Color.BLACK)
-        bgButton.setPadding(16, 16, 16, 16)
-
-        var currentBg = controller.getBackground()
-        bgButton.setOnClickListener {
-            val hsv = android.graphics.Color.colorToHSV(currentBg, android.graphics.FloatArray(3))
-            val colorDialog = android.app.AlertDialog.Builder(this)
-            val view = android.view.LayoutInflater.from(this)
-                .inflate(android.R.layout.select_dialog_singlechoice, null, false)
-            // Simple color picker: just use a basic dialog with preset colors
-            val colors = arrayOf(
-                "#FFFFFFFF" to 0xFFFFFFFF,
-                "#FFF7F1E3" to 0xFFF7F1E3,
-                "#FF1B1B22" to 0xFF1B1B22,
-                "#FF2C3E50" to 0xFF2C3E50,
-                "#FFFFF3B0" to 0xFFFFF3B0,
-                "#FFE8F5E9" to 0xFFE8F5E9,
-            )
-            val names = colors.map { it.first }
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Background Color")
-                .setItems(names) { _, which ->
-                    currentBg = colors[which].second
-                    bgButton.setBackgroundColor(currentBg)
-                }
-                .setPositiveButton("OK", null)
-                .show()
-        }
-        bgButton.setBackgroundColor(currentBg)
-
         val layout = android.widget.LinearLayout(this)
         layout.orientation = android.widget.LinearLayout.VERTICAL
         layout.addView(fpsInput)
-        layout.addView(bgButton)
 
         android.app.AlertDialog.Builder(this)
             .setTitle("Project Settings")
@@ -358,7 +325,6 @@ class EditorActivity : AppCompatActivity() {
             .setPositiveButton("Apply") { _, _ ->
                 val fps = fpsInput.text.toString().toFloatOrNull() ?: 12f
                 controller.setFps(fps)
-                controller.setBackground(currentBg)
             }
             .setNegativeButton("Cancel", null)
             .show()
