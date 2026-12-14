@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Brush Settings"
+        android:textColor="@color/text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Size"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp" />
+
+        <androidx.appcompat.widget.AppCompatSeekBar
+            android:id="@+id/sizeBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="200"
+            android:progress="10" />
+
+        <TextView
+            android:id="@+id/sizeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="10 px"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Opacity"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp" />
+
+        <androidx.appcompat.widget.AppCompatSeekBar
+            android:id="@+id/opacityBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100"
+            android:progress="100" />
+
+        <TextView
+            android:id="@+id/opacityText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="100%"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <Switch
+        android:id="@+id/pressureSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Pressure sensitivity"
+        android:textColor="@color/text" />
+
+    <Switch
+        android:id="@+id/smoothingSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Stroke smoothing"
+        android:textColor="@color/text" />
+
+    <Switch
+        android:id="@+id/mirrorSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Mirror drawing"
+        android:textColor="@color/text" />
+
+    <View
+        android:id="@+id/shapeSection"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@color/border"
+        android:visibility="gone" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Shape"
+        android:textColor="@color/text_muted"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/shapeLine"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Line"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp"
+            android:backgroundTint="@color/surface_high" />
+
+        <Button
+            android:id="@+id/shapeRect"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Rectangle"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp"
+            android:backgroundTint="@color/surface_high" />
+
+        <Button
+            android:id="@+id/shapeEllipse"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Ellipse"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp"
+            android:backgroundTint="@color/surface_high" />
+    </LinearLayout>
+
+    <Switch
+        android:id="@+id/shapeFilled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Filled shape"
+        android:textColor="@color/text" />
+
+    <Button
+        android:id="@+id/doneBrush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="@color/accent"
+        android:text="Done"
+        android:textColor="@color/white"
+        android:textSize="14sp" />
+
+</LinearLayout>

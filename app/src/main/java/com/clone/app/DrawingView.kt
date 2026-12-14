@@ -5,12 +5,14 @@ import android.opengl.GLSurfaceView
 import android.util.AttributeSet
 import android.view.MotionEvent
 import com.clone.app.model.AnimationProject
+import com.clone.app.state.EditorController
 
 class DrawingView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : GLSurfaceView(context, attrs) {
     private val renderer = CanvasRenderer(context)
+    private var controller: EditorController? = null
 
     init {
         setEGLContextClientVersion(2)
@@ -18,10 +20,13 @@ class DrawingView @JvmOverloads constructor(
         renderMode = RENDERMODE_WHEN_DIRTY
     }
 
-    fun setProject(project: AnimationProject) {
-        queueEvent { renderer.setProject(project) }
+    fun setController(controller: EditorController) {
+        this.controller = controller
+        renderer.setProject(controller.getProject())
         requestRender()
     }
+
+    fun getController(): EditorController? = controller
 
     fun getProject(): AnimationProject = renderer.getProject()
 
@@ -163,8 +168,9 @@ class DrawingView @JvmOverloads constructor(
     private var strokeActive = false
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val canvasWidth = renderer.getProject().width.toFloat()
-        val canvasHeight = renderer.getProject().height.toFloat()
+        val project = renderer.getProject()
+        val canvasWidth = project.width.toFloat()
+        val canvasHeight = project.height.toFloat()
         val scale = Math.min(width.toFloat() / canvasWidth, height.toFloat() / canvasHeight)
         val dx = (width - canvasWidth * scale) / 2f
         val dy = (height - canvasHeight * scale) / 2f
@@ -176,19 +182,19 @@ class DrawingView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 strokeActive = true
-                val (cx, cy) = toCanvas(event.x, event.y).let { it[0] to it[1] }
-                queueEvent { renderer.beginStroke(cx, cy, event.pressure) }
+                val pts = toCanvas(event.x, event.y)
+                queueEvent { renderer.beginStroke(pts[0], pts[1], event.pressure) }
                 requestRender()
             }
 
             MotionEvent.ACTION_MOVE -> {
                 if (!strokeActive) return true
-                val (cx, cy) = toCanvas(event.x, event.y).let { it[0] to it[1] }
+                val pts = toCanvas(event.x, event.y)
                 for (i in 0 until event.historySize) {
-                    val (hx, hy) = toCanvas(event.getHistoricalX(i), event.getHistoricalY(i)).let { it[0] to it[1] }
-                    queueEvent { renderer.addPoint(hx, hy, event.getHistoricalPressure(i)) }
+                    val hPts = toCanvas(event.getHistoricalX(i), event.getHistoricalY(i))
+                    queueEvent { renderer.addPoint(hPts[0], hPts[1], event.getHistoricalPressure(i)) }
                 }
-                queueEvent { renderer.addPoint(cx, cy, event.pressure) }
+                queueEvent { renderer.addPoint(pts[0], pts[1], event.pressure) }
                 requestRender()
             }
 

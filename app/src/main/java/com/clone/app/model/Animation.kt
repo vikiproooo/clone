@@ -3,6 +3,23 @@ package com.clone.app.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Blend modes for layer compositing. */
+enum class BlendMode(val name: String) {
+    SRC_OVER("srcOver"),
+    MULTIPLY("multiply"),
+    SCREEN("screen"),
+    OVERLAY("overlay"),
+    DARKEN("darken"),
+    LIGHTEN("lighten"),
+    ADD("add"),
+    DIFFERENCE("difference");
+
+    companion object {
+        fun fromName(name: String): BlendMode =
+            values().firstOrNull { it.name == name } ?: SRC_OVER
+    }
+}
+
 /**
  * One drawable item inside a layer.
  */
@@ -238,7 +255,7 @@ class LayerInfo(
     var visible: Boolean = true,
     var locked: Boolean = false,
     var opacity: Float = 1f,
-    var blendMode: String = "srcOver",
+    var blendMode: BlendMode = BlendMode.SRC_OVER,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -246,7 +263,7 @@ class LayerInfo(
         put("visible", visible)
         put("locked", locked)
         put("opacity", opacity.toDouble())
-        put("blendMode", blendMode)
+        put("blendMode", blendMode.name)
     }
 
     companion object {
@@ -256,7 +273,7 @@ class LayerInfo(
             visible = json.optBoolean("visible", true),
             locked = json.optBoolean("locked", false),
             opacity = json.optDouble("opacity", 1.0).toFloat(),
-            blendMode = json.optString("blendMode", "srcOver"),
+            blendMode = BlendMode.fromName(json.optString("blendMode", "srcOver")),
         )
     }
 }
