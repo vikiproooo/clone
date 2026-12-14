@@ -167,8 +167,13 @@ class EditorActivity : AppCompatActivity() {
                 setPadding(20, 0, 20, 0)
                 textSize = 12f
                 setOnClickListener {
-                    controller.setTool(index)
-                    drawingView.setTool(index)
+                    if (index == 4) {
+                        // Text tool: show text entry dialog
+                        showTextDialog()
+                    } else {
+                        controller.setTool(index)
+                        drawingView.setTool(index)
+                    }
                     for (i in 0 until row.childCount) {
                         val b = row.getChildAt(i) as Button
                         b.setTextColor(
@@ -273,6 +278,51 @@ class EditorActivity : AppCompatActivity() {
                     4 -> controller.setFrameHold(3)
                 }
             }
+            .show()
+    }
+
+    private fun showTextDialog() {
+        val input = android.widget.EditText(this)
+        input.hint = "Enter text"
+        input.textSize = 18f
+        input.setTextColor(android.graphics.Color.BLACK)
+        input.setPadding(16, 16, 16, 16)
+        val sizeInput = android.widget.EditText(this)
+        sizeInput.hint = "Font size (e.g. 36)"
+        sizeInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        sizeInput.text = "36"
+        sizeInput.textSize = 16f
+        sizeInput.setTextColor(android.graphics.Color.BLACK)
+        sizeInput.setPadding(16, 16, 16, 16)
+        val layout = android.widget.LinearLayout(this)
+        layout.orientation = android.widget.LinearLayout.VERTICAL
+        layout.addView(input)
+        layout.addView(sizeInput)
+        AlertDialog.Builder(this)
+            .setTitle("Add Text")
+            .setView(layout)
+            .setPositiveButton("Add") { _, _ ->
+                val text = input.text.toString()
+                if (text.isNotEmpty()) {
+                    val size = sizeInput.text.toString().toFloatOrNull() ?: 36f
+                    val project = controller.getProject()
+                    controller.addText(
+                        project.width.toFloat() / 2f,
+                        project.height.toFloat() / 2f,
+                        text,
+                        size,
+                    )
+                    drawingView.addText(
+                        project.width.toFloat() / 2f,
+                        project.height.toFloat() / 2f,
+                        text,
+                        size,
+                    )
+                    controller.setTool(0) // switch back to brush
+                    drawingView.setTool(0)
+                }
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 

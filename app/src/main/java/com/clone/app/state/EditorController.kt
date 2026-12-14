@@ -32,6 +32,11 @@ class EditorController(private val project: AnimationProject) {
     private var mirrorEnabled = false
     private var gridEnabled = false
 
+    // Pending text insertion
+    private var pendingTextX = 0f
+    private var pendingTextY = 0f
+    private var waitingForText = false
+
     // Onion skin
     private var onionEnabled = false
     private var onionBefore = 1
@@ -159,6 +164,21 @@ class EditorController(private val project: AnimationProject) {
         gridEnabled = !gridEnabled
         notifyListeners()
     }
+
+    fun isWaitingForText(): Boolean = waitingForText
+
+    fun setWaitingForText(waiting: Boolean) {
+        waitingForText = waiting
+    }
+
+    fun setPendingTextPosition(x: Float, y: Float) {
+        pendingTextX = x
+        pendingTextY = y
+    }
+
+    fun getPendingTextX(): Float = pendingTextX
+
+    fun getPendingTextY(): Float = pendingTextY
 
     // ------------------------------------------------------------------
     // Onion skin
