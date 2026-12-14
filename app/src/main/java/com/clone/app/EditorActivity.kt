@@ -290,7 +290,7 @@ class EditorActivity : AppCompatActivity() {
         val sizeInput = android.widget.EditText(this)
         sizeInput.hint = "Font size (e.g. 36)"
         sizeInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        sizeInput.text = "36"
+        sizeInput.setText("36")
         sizeInput.textSize = 16f
         sizeInput.setTextColor(android.graphics.Color.BLACK)
         sizeInput.setPadding(16, 16, 16, 16)

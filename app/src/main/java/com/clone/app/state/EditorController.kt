@@ -180,6 +180,22 @@ class EditorController(private val project: AnimationProject) {
 
     fun getPendingTextY(): Float = pendingTextY
 
+    fun addText(x: Float, y: Float, text: String, fontSize: Float) {
+        val layer = getCurrentLayer() ?: return
+        if (layer.locked) return
+        pushUndo()
+        getCurrentFrame()?.elementsFor(layer.id)?.add(
+            com.clone.app.model.TextElement(
+                text = text,
+                x = x,
+                y = y,
+                color = brushColor,
+                fontSize = fontSize,
+            )
+        )
+        markChanged()
+    }
+
     // ------------------------------------------------------------------
     // Onion skin
     // ------------------------------------------------------------------
